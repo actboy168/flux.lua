@@ -167,11 +167,9 @@ void ui_context::close_popup(ui_id id) {
 }
 
 bool ui_context::popup_is_open(ui_id id) const {
-    const int level = id_depth();
     for (size_t index = open_popups_.size(); index-- > 0;) {
-        const open_popup_state& popup = open_popups_[index];
-        if (popup.level == level) {
-            return popup.id == id;
+        if (open_popups_[index].id == id) {
+            return true;
         }
     }
     return false;

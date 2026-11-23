@@ -300,8 +300,10 @@ int l_popup_open(lua_State* L) {
         modal = lua_toboolean(L, -1) != 0;
         lua_pop(L, 1);
     }
-    flux::app::current().ui.open_popup(read_widget_id(L, 2, label), modal);
-    return 0;
+    const flux::ui::ui_id id = read_widget_id(L, 2, label);
+    flux::app::current().ui.open_popup(id, modal);
+    lua_pushinteger(L, static_cast<lua_Integer>(id));
+    return 1;
 }
 
 int l_popup_close(lua_State* L) {

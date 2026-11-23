@@ -340,3 +340,38 @@ test("popup.menu_cascade", function()
 
     helpers.finish()
 end)
+
+test("popup.close_by_id_across_depth", function()
+    helpers.begin {
+        width = 400,
+        height = 300,
+        dpi = 1.0,
+    }
+
+    local id
+    helpers.frame(function()
+        id = flux.popup_open("跨层", { modal = true })
+        assert(id ~= 0, "popup_open should return its numeric id")
+        assert(flux.begin_popup("跨层", 40, 80, 160, 90, { id = id }))
+        assert(flux.popup_is_open({ id = id }),
+            "numeric id lookup should work inside the popup scope")
+        flux.popup_close({ id = id })
+        flux.end_popup()
+    end)
+    helpers.frame(function()
+        assert(not flux.popup_is_open({ id = id }),
+            "closing by numeric id should work across ID depth")
+    end)
+
+    helpers.frame(function()
+        id = flux.popup_open("跨层2", { modal = true })
+        flux.push_id("scope")
+        assert(flux.popup_is_open({ id = id }),
+            "numeric id lookup should ignore the current id depth")
+        flux.popup_close({ id = id })
+        flux.pop_id()
+        assert(not flux.popup_is_open({ id = id }))
+    end)
+
+    helpers.finish()
+end)
