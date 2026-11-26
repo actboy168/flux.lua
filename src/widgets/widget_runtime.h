@@ -30,6 +30,8 @@ struct edit_state {
     int anchor = 0;
     float scroll = 0.0f;
     float anim_height = 0.0f;
+    int repeat_key = 0;
+    double repeat_at = 0.0;
     bool dragging = false;
     bool focused_last = false;
     bool session_edited = false;

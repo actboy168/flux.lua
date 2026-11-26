@@ -336,6 +336,45 @@ test("input.multiline_height_anim", function()
     helpers.finish()
 end)
 
+test("input.backspace_repeat", function()
+    helpers.begin {
+        width = 320,
+        height = 200,
+        dpi = 1.0,
+    }
+
+    local value = "abcdef"
+    local function frame()
+        helpers.frame(function()
+            flux.set_cursor_pos(20, 20)
+            local _, v = flux.input_text("", value, { id = "rep", w = 200, h = 26 })
+            value = v
+        end)
+    end
+
+    frame()
+    flux.testing.click(60, 34)
+    frame()
+    flux.testing.key_press("end")
+    frame()
+    flux.testing.key_down("backspace")
+    frame()
+    assert(value == "abcde", "first backspace deletes one character")
+    for _ = 1, 30 do
+        frame()
+    end
+    assert(#value <= 3, "holding backspace should keep deleting")
+    flux.testing.key_up("backspace")
+    frame()
+    local held = value
+    for _ = 1, 10 do
+        frame()
+    end
+    assert(value == held, "released backspace should stop deleting")
+
+    helpers.finish()
+end)
+
 test("input.tab_skips_mouse_only", function()
     helpers.begin {
         width = 400,

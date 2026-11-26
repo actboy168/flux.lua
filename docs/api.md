@@ -72,7 +72,7 @@ flux.spacing(height)
 
 自绘控件可用 `flux.control_anim(label_or_id, targets)` 复用内置控件的动画状态：返回 `hover/press/focus/value` 四个 0..1 包络（`selected` 对应 value），再配合 `flux.mix_color(from, to, t)` 混合颜色。`targets.snap=false` 让首次出现的选中状态从 0 开始过渡；列表行建议用稳定 key 作为 value 动画 ID。
 
-`input_text` 默认是单行编辑框：支持鼠标定位/拖拽选择、双击选词、grapheme 级左右移动、Ctrl+左右按词移动、Home/End、Ctrl+A/C/V/X、Ctrl+Z/Y、密码掩码和 IME composition 内联显示/候选窗定位；Enter 返回 `submitted=true`。传 `multiline = true` 变成多行：文本按宽度 wrap，Enter 插入换行（不再返回 `submitted`），Up/Down 在可视行间移动，Home/End 是当前可视行首尾（Ctrl 到整段首尾），粘贴保留换行；不传 `h` 时高度按内容自动计算。Esc 只回退到聚焦时的文本，不关闭窗口；Tab/Shift+Tab 切换焦点。`input_int` / `input_float` 使用同一套编辑行为，并在提交或失焦时解析/格式化数值，Up/Down 按 `step` 步进。调用方在 `changed` 为真时把返回的 `value` 写回状态。
+`input_text` 默认是单行编辑框：支持鼠标定位/拖拽选择、双击选词、grapheme 级左右移动、Ctrl+左右按词移动、Home/End、Ctrl+A/C/V/X、Ctrl+Z/Y、密码掩码和 IME composition 内联显示/候选窗定位；Enter 返回 `submitted=true`。传 `multiline = true` 变成多行：文本按宽度 wrap，Enter 插入换行（不再返回 `submitted`），Up/Down 在可视行间移动，Home/End 是当前可视行首尾（Ctrl 到整段首尾），粘贴保留换行；不传 `h` 时高度按内容自动计算。按住 Backspace/Delete/方向键会重复：首次触发后 275ms 开始、之后每 50ms 一次。Esc 只回退到聚焦时的文本，不关闭窗口；Tab/Shift+Tab 切换焦点。`input_int` / `input_float` 使用同一套编辑行为，并在提交或失焦时解析/格式化数值，Up/Down 按 `step` 步进。调用方在 `changed` 为真时把返回的 `value` 写回状态。
 
 `combo` 使用 1-based 索引，`0` 表示无选择；`items` 可以是字符串或 `{ label = "...", disabled = true }`。支持鼠标选择、Up/Down/Home/End、Enter/Space 确认、Ctrl+Enter 取消选择、Esc 关闭、滚动和禁用项；聚焦时支持 1000ms 内的前缀 typeahead（从当前选中项之后开始、回绕、跳过禁用项，最多 256 字符）。打开时通过 popup open stack 登记为 modal，阻止其他控件接收输入。
 

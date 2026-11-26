@@ -370,6 +370,23 @@ text_input_result edit_core(const char* label, std::string& text,
             return flux::runtime::services().hit_test_text(text.c_str(), style.font_size,
                 line_options, cx, ty);
         };
+        auto key_repeat = [&](int key) {
+            const flux::ui::input_state& input = widget_ui().input;
+            const double now = widget_ui().time();
+            if (input.key_pressed[key]) {
+                state.repeat_key = key;
+                state.repeat_at = now + 0.275;
+                return true;
+            }
+            if (state.repeat_key == key && input.key_down[key] && now >= state.repeat_at) {
+                state.repeat_at = now + 0.05;
+                return true;
+            }
+            if (state.repeat_key == key && !input.key_down[key]) {
+                state.repeat_key = 0;
+            }
+            return false;
+        };
         auto erase_range = [&](int begin, int end) {
             if (begin >= end) {
                 return;
@@ -382,7 +399,7 @@ text_input_result edit_core(const char* label, std::string& text,
         };
 
         const auto range = selection(state);
-        if (input.key_pressed[flux::ui::keys::backspace]) {
+        if (key_repeat(flux::ui::keys::backspace)) {
             if (range.first != range.second) {
                 erase_range(range.first, range.second);
             } else {
@@ -392,7 +409,7 @@ text_input_result edit_core(const char* label, std::string& text,
                 erase_range(begin, state.caret);
             }
         }
-        if (input.key_pressed[flux::ui::keys::del]) {
+        if (key_repeat(flux::ui::keys::del)) {
             if (range.first != range.second) {
                 erase_range(range.first, range.second);
             } else {
@@ -402,13 +419,13 @@ text_input_result edit_core(const char* label, std::string& text,
                 erase_range(state.caret, end);
             }
         }
-        if (input.key_pressed[flux::ui::keys::left]) {
+        if (key_repeat(flux::ui::keys::left)) {
             move_caret(input.key_ctrl[flux::ui::keys::left]
                     ? word_left(text, state.caret)
                     : static_cast<int>(prev_grapheme(text, static_cast<size_t>(state.caret))),
                 input.key_shift[flux::ui::keys::left]);
         }
-        if (input.key_pressed[flux::ui::keys::right]) {
+        if (key_repeat(flux::ui::keys::right)) {
             move_caret(input.key_ctrl[flux::ui::keys::right]
                     ? word_right(text, state.caret)
                     : static_cast<int>(next_grapheme(text, static_cast<size_t>(state.caret))),
@@ -424,10 +441,10 @@ text_input_result edit_core(const char* label, std::string& text,
                     ? line_edge(true) : static_cast<int>(text.size()),
                 input.key_shift[flux::ui::keys::end]);
         }
-        if (multiline && input.key_pressed[flux::ui::keys::up]) {
+        if (multiline && key_repeat(flux::ui::keys::up)) {
             move_caret(line_vertical(-1), input.key_shift[flux::ui::keys::up]);
         }
-        if (multiline && input.key_pressed[flux::ui::keys::down]) {
+        if (multiline && key_repeat(flux::ui::keys::down)) {
             move_caret(line_vertical(1), input.key_shift[flux::ui::keys::down]);
         }
         if (input.key_ctrl['A'] && input.key_pressed['A']) {
