@@ -254,7 +254,8 @@ text_input_result edit_core(const char* label, std::string& text,
     bool double_clicked = false;
     bool focused = false;
     const bool focusable = enabled;
-    context.widget(label, width, height, focusable, hovered, active, clicked, double_clicked, focused);
+    context.widget(label, width, height, focusable, hovered, active, clicked, double_clicked, focused,
+                   false, resolved_id);
     result.focused = focused;
     if (focused) {
         context.set_edit_focused(true);

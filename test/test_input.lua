@@ -209,6 +209,34 @@ test("input.tab_focus", function()
     helpers.finish()
 end)
 
+test("input.empty_labels_use_explicit_ids", function()
+    helpers.begin {
+        width = 400,
+        height = 260,
+        dpi = 1.0,
+    }
+
+    local first = ""
+    local second = ""
+    local first_focused = false
+    local second_focused = false
+    local function frame()
+        helpers.frame(function()
+            flux.set_cursor_pos(20, 20)
+            first_focused = select(5, flux.input_text("", first, { id = "a", w = 160, h = 32 }))
+            flux.set_cursor_pos(20, 70)
+            second_focused = select(5, flux.input_text("", second, { id = "b", w = 160, h = 32 }))
+        end)
+    end
+
+    frame()
+    flux.testing.click(80, 36)
+    frame()
+    assert(first_focused, "click should focus the first input")
+    assert(not second_focused, "inputs with empty labels must not share focus")
+    helpers.finish()
+end)
+
 test("input.tab_skips_mouse_only", function()
     helpers.begin {
         width = 400,
