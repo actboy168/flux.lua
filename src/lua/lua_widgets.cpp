@@ -570,17 +570,19 @@ int l_input_text(lua_State* L) {
     float height = 0.0f;
     bool password = false;
     bool enabled = true;
+    bool multiline = false;
     flux::ui::ui_id id = 0;
     if (lua_istable(L, 3)) {
         width = number_field(L, 3, "w", number_field(L, 3, "width", 0.0f));
         height = number_field(L, 3, "h", number_field(L, 3, "height", 0.0f));
         password = bool_field(L, 3, "password", false);
         enabled = bool_field(L, 3, "enabled", true);
+        multiline = bool_field(L, 3, "multiline", false);
         id = read_widget_id(L, 3, label);
     }
 
     flux::widgets::text_input_result result =
-        flux::widgets::input_text(label, value, width, height, password, enabled, id);
+        flux::widgets::input_text(label, value, width, height, password, enabled, multiline, id);
     lua_pushboolean(L, result.changed ? 1 : 0);
     lua_pushlstring(L, result.value.data(), result.value.size());
     lua_pushboolean(L, result.submitted ? 1 : 0);

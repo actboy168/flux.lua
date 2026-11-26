@@ -225,7 +225,8 @@ struct input_paint {
 text_input_result edit_core(const char* label, std::string& text,
                                        float width, float height,
                                        bool password, bool enabled,
-                                       edit_state& state, bool sync_external, flux::ui::ui_id id) {
+                                       edit_state& state, bool sync_external,
+                                       bool multiline, flux::ui::ui_id id) {
     text_input_result result;
     flux::ui::ui_context& context = widget_ui();
     const flux::ui::style_sheet& style = context.style();
@@ -233,6 +234,34 @@ text_input_result edit_core(const char* label, std::string& text,
 
     if (width <= 0.0f) {
         width = 220.0f;
+    }
+    if (multiline && height <= 0.0f) {
+        flux::text::text_options measure_options;
+        measure_options.weight = 400;
+        measure_options.width =
+            std::max(1.0f, width - style.frame_padding_x * 2.0f);
+        measure_options.wrap = true;
+        measure_options.line_height = style.line_height;
+        float measured_width = 0.0f;
+        float measured_height = 0.0f;
+        flux::runtime::services().measure_text(text.c_str(), style.font_size,
+                                              measure_options, measured_width, measured_height);
+        const float line_height = style.line_height > 0.0f
+            ? style.line_height : style.font_size * 1.2f;
+        const float target_height = std::max(measured_height, line_height)
+            + style.frame_padding_y * 2.0f + 2.0f;
+        if (state.anim_height <= 0.0f
+            || !control_anim_animations_enabled(context.frame_index())) {
+            state.anim_height = target_height;
+        } else {
+            const float dt = std::max(0.0f, std::min(context.delta_time(), 0.1f));
+            state.anim_height +=
+                (target_height - state.anim_height) * std::min(1.0f, dt * 16.0f);
+            if (std::fabs(target_height - state.anim_height) < 0.5f) {
+                state.anim_height = target_height;
+            }
+        }
+        height = state.anim_height;
     }
     if (height <= 0.0f) {
         height = std::max(28.0f, style.font_size + style.frame_padding_y * 2.0f + 8.0f);
@@ -307,6 +336,40 @@ text_input_result edit_core(const char* label, std::string& text,
                 state.anchor = old;
             }
         };
+        flux::text::text_options line_options;
+        if (multiline) {
+            line_options.weight = 400;
+            line_options.width =
+                std::max(1.0f, width - style.frame_padding_x * 2.0f);
+            line_options.wrap = true;
+            line_options.line_height = style.line_height;
+        }
+        auto line_edge = [&](bool end) {
+            float cx = 0.0f;
+            float cy = 0.0f;
+            float ch = 0.0f;
+            flux::runtime::services().caret_metrics_text(text.c_str(), style.font_size,
+                line_options, state.caret, cx, cy, ch);
+            return flux::runtime::services().hit_test_text(text.c_str(), style.font_size,
+                line_options, end ? line_options.width : 0.0f, cy);
+        };
+        auto line_vertical = [&](int direction) {
+            float cx = 0.0f;
+            float cy = 0.0f;
+            float ch = 0.0f;
+            flux::runtime::services().caret_metrics_text(text.c_str(), style.font_size,
+                line_options, state.caret, cx, cy, ch);
+            float tw = 0.0f;
+            float th = 0.0f;
+            flux::runtime::services().measure_text(text.c_str(), style.font_size,
+                line_options, tw, th);
+            const float lh = line_options.line_height > 0.0f
+                ? line_options.line_height : (ch > 0.0f ? ch : style.font_size * 1.2f);
+            float ty = cy + (direction > 0 ? lh : -lh);
+            ty = std::max(0.0f, std::min(ty, std::max(0.0f, th - 1.0f)));
+            return flux::runtime::services().hit_test_text(text.c_str(), style.font_size,
+                line_options, cx, ty);
+        };
         auto erase_range = [&](int begin, int end) {
             if (begin >= end) {
                 return;
@@ -352,10 +415,20 @@ text_input_result edit_core(const char* label, std::string& text,
                 input.key_shift[flux::ui::keys::right]);
         }
         if (input.key_pressed[flux::ui::keys::home]) {
-            move_caret(0, input.key_shift[flux::ui::keys::home]);
+            move_caret(multiline && !input.key_ctrl[flux::ui::keys::home]
+                    ? line_edge(false) : 0,
+                input.key_shift[flux::ui::keys::home]);
         }
         if (input.key_pressed[flux::ui::keys::end]) {
-            move_caret(static_cast<int>(text.size()), input.key_shift[flux::ui::keys::end]);
+            move_caret(multiline && !input.key_ctrl[flux::ui::keys::end]
+                    ? line_edge(true) : static_cast<int>(text.size()),
+                input.key_shift[flux::ui::keys::end]);
+        }
+        if (multiline && input.key_pressed[flux::ui::keys::up]) {
+            move_caret(line_vertical(-1), input.key_shift[flux::ui::keys::up]);
+        }
+        if (multiline && input.key_pressed[flux::ui::keys::down]) {
+            move_caret(line_vertical(1), input.key_shift[flux::ui::keys::down]);
         }
         if (input.key_ctrl['A'] && input.key_pressed['A']) {
             state.anchor = 0;
@@ -375,7 +448,9 @@ text_input_result edit_core(const char* label, std::string& text,
         if (input.key_ctrl['V'] && input.key_pressed['V']) {
             std::string pasted = flux::runtime::services().clipboard_text();
             pasted.erase(std::remove(pasted.begin(), pasted.end(), '\r'), pasted.end());
-            pasted.erase(std::remove(pasted.begin(), pasted.end(), '\n'), pasted.end());
+            if (!multiline) {
+                pasted.erase(std::remove(pasted.begin(), pasted.end(), '\n'), pasted.end());
+            }
             if (!pasted.empty()) {
                 begin_edit(state, text, false, true);
                 const auto paste_range = selection(state);
@@ -422,7 +497,20 @@ text_input_result edit_core(const char* label, std::string& text,
             }
         }
         if (input.key_pressed[flux::ui::keys::enter]) {
-            result.submitted = true;
+            if (multiline) {
+                begin_edit(state, text, false, true);
+                const auto enter_range = selection(state);
+                if (enter_range.first != enter_range.second) {
+                    text.erase(static_cast<size_t>(enter_range.first),
+                               static_cast<size_t>(enter_range.second - enter_range.first));
+                }
+                text.insert(static_cast<size_t>(enter_range.first), "\n");
+                state.caret = enter_range.first + 1;
+                state.anchor = state.caret;
+                result.changed = true;
+            } else {
+                result.submitted = true;
+            }
             state.coalescing = false;
         }
         if (input.key_pressed[flux::ui::keys::escape]) {
@@ -504,13 +592,18 @@ text_input_result edit_core(const char* label, std::string& text,
 
     flux::text::text_options options;
     options.weight = 400;
+    if (multiline) {
+        options.width = paint.inner_w;
+        options.wrap = true;
+        options.line_height = style.line_height;
+    }
     float text_width = 0.0f;
     float text_height = 0.0f;
     flux::runtime::services().measure_text(visible.c_str(), paint.text_size, options, text_width, text_height);
     if (text_height <= 0.0f) {
         text_height = paint.text_size * 1.2f;
     }
-    const float text_y = y + (h - text_height) * 0.5f;
+    const float text_y = multiline ? paint.inner_y : y + (h - text_height) * 0.5f;
 
     if (enabled && !widget_ui().input.ime_composing
         && (hovered && widget_ui().input.mouse_pressed[0]
@@ -561,14 +654,18 @@ text_input_result edit_core(const char* label, std::string& text,
         visible.c_str(), paint.text_size, options,
         static_cast<int>(caret_display), caret_x, caret_y, caret_height);
 
-    const float max_scroll = std::max(0.0f, text_width - paint.inner_w + 2.0f);
-    if (caret_x - state.scroll > paint.inner_w - 2.0f) {
-        state.scroll = caret_x - paint.inner_w + 2.0f;
+    if (multiline) {
+        state.scroll = 0.0f;
+    } else {
+        const float max_scroll = std::max(0.0f, text_width - paint.inner_w + 2.0f);
+        if (caret_x - state.scroll > paint.inner_w - 2.0f) {
+            state.scroll = caret_x - paint.inner_w + 2.0f;
+        }
+        if (caret_x - state.scroll < 0.0f) {
+            state.scroll = caret_x;
+        }
+        state.scroll = std::clamp(state.scroll, 0.0f, max_scroll);
     }
-    if (caret_x - state.scroll < 0.0f) {
-        state.scroll = caret_x;
-    }
-    state.scroll = std::clamp(state.scroll, 0.0f, max_scroll);
 
     control_anim_targets anim_targets;
     anim_targets.hovered = hovered;
@@ -597,43 +694,83 @@ text_input_result edit_core(const char* label, std::string& text,
     if (focused && !widget_ui().input.ime_composing) {
         const auto range = selection(state);
         if (range.first != range.second) {
-            float sel_x1 = 0.0f;
-            float sel_x2 = 0.0f;
-            float sel_y = 0.0f;
-            float sel_h = text_height;
-            flux::runtime::services().caret_metrics_text(
-                visible.c_str(), paint.text_size, options,
-                static_cast<int>(display_offset(text, static_cast<size_t>(range.first), password)),
-                sel_x1, sel_y, sel_h);
-            flux::runtime::services().caret_metrics_text(
-                visible.c_str(), paint.text_size, options,
-                static_cast<int>(display_offset(text, static_cast<size_t>(range.second), password)),
-                sel_x2, sel_y, sel_h);
-            if (sel_x2 < sel_x1) {
-                std::swap(sel_x1, sel_x2);
+            const uint32_t sel_color = (style.accent & 0x00FFFFFF) | 0x66000000;
+            if (multiline && !password) {
+                const float line_h = options.line_height > 0.0f
+                    ? options.line_height : text_height;
+                const int lines = static_cast<int>(
+                    std::ceil(std::max(text_height, line_h) / line_h));
+                for (int i = 0; i < lines; ++i) {
+                    const float line_y = static_cast<float>(i) * line_h + line_h * 0.5f;
+                    const int start = flux::runtime::services().hit_test_text(
+                        visible.c_str(), paint.text_size, options, 0.0f, line_y);
+                    const int end = flux::runtime::services().hit_test_text(
+                        visible.c_str(), paint.text_size, options, options.width, line_y);
+                    const int a = std::max(range.first, start);
+                    const int b = std::min(range.second, end);
+                    if (a >= b) {
+                        continue;
+                    }
+                    float x1 = 0.0f;
+                    float y1 = 0.0f;
+                    float h1 = line_h;
+                    flux::runtime::services().caret_metrics_text(
+                        visible.c_str(), paint.text_size, options, a, x1, y1, h1);
+                    float x2 = 0.0f;
+                    float y2 = 0.0f;
+                    float h2 = line_h;
+                    flux::runtime::services().caret_metrics_text(
+                        visible.c_str(), paint.text_size, options, b, x2, y2, h2);
+                    draw.rect_filled(text_x + x1, text_y + y1, std::max(0.5f, x2 - x1), h1,
+                                     sel_color, 2.0f);
+                }
+            } else {
+                float sel_x1 = 0.0f;
+                float sel_x2 = 0.0f;
+                float sel_y = 0.0f;
+                float sel_h = text_height;
+                flux::runtime::services().caret_metrics_text(
+                    visible.c_str(), paint.text_size, options,
+                    static_cast<int>(display_offset(text, static_cast<size_t>(range.first), password)),
+                    sel_x1, sel_y, sel_h);
+                flux::runtime::services().caret_metrics_text(
+                    visible.c_str(), paint.text_size, options,
+                    static_cast<int>(display_offset(text, static_cast<size_t>(range.second), password)),
+                    sel_x2, sel_y, sel_h);
+                if (sel_x2 < sel_x1) {
+                    std::swap(sel_x1, sel_x2);
+                }
+                draw.rect_filled(text_x + sel_x1, text_y, sel_x2 - sel_x1, text_height,
+                                 sel_color, 2.0f);
             }
-            draw.rect_filled(text_x + sel_x1, text_y, sel_x2 - sel_x1, text_height,
-                             (style.accent & 0x00FFFFFF) | 0x66000000, 2.0f);
         }
     }
 
     if (!visible.empty()) {
-        draw.text_options(text_x, text_y, visible, enabled ? style.text : style.disabled,
-                          paint.text_size, 0.0f, 0.0f, 0.0f, 0, 0, 0, 400, false, false);
+        if (multiline) {
+            draw.text_options(text_x, text_y, visible, enabled ? style.text : style.disabled,
+                              paint.text_size, paint.inner_w, 0.0f, style.line_height, 0, 0, 0, 400,
+                              true, false);
+        } else {
+            draw.text_options(text_x, text_y, visible, enabled ? style.text : style.disabled,
+                              paint.text_size, 0.0f, 0.0f, 0.0f, 0, 0, 0, 400, false, false);
+        }
     }
 
     if (widget_ui().input.ime_composing && compose_end > compose_start) {
         float underline_start = 0.0f;
         float underline_end = 0.0f;
-        float underline_y = text_y;
+        float underline_y = 0.0f;
         float underline_h = text_height;
         flux::runtime::services().caret_metrics_text(
             visible.c_str(), paint.text_size, options,
             static_cast<int>(compose_start), underline_start, underline_y, underline_h);
+        float end_y = 0.0f;
+        float end_h = underline_h;
         flux::runtime::services().caret_metrics_text(
             visible.c_str(), paint.text_size, options,
-            static_cast<int>(compose_end), underline_end, underline_y, underline_h);
-        draw.rect_filled(text_x + underline_start, text_y + text_height - 1.0f,
+            static_cast<int>(compose_end), underline_end, end_y, end_h);
+        draw.rect_filled(text_x + underline_start, text_y + underline_y + underline_h - 1.0f,
                          std::max(1.0f, underline_end - underline_start), 1.0f,
                          style.accent, 0.0f);
     }
@@ -646,11 +783,11 @@ text_input_result edit_core(const char* label, std::string& text,
             caret_visible = std::fmod(std::max(elapsed, 0.0), 1.06) < 0.53;
         }
         if (caret_visible) {
-            draw.rect_filled(text_x + caret_x, text_y, 1.0f, text_height,
+            draw.rect_filled(text_x + caret_x, text_y + caret_y, 1.0f, caret_height,
                              style.accent, 0.0f);
         }
         flux::runtime::services().update_ime_window(paint.inner_x + caret_x - state.scroll,
-                                    text_y, text_height, paint.text_size);
+                                    text_y + caret_y, caret_height, paint.text_size);
     }
 
     draw.pop_clip();
@@ -667,18 +804,18 @@ void text_input_push_undo(edit_state& state, const std::string& text) {
 text_input_result text_input_core(const char* label, std::string& text,
                                   float width, float height, bool password,
                                   bool enabled, edit_state& state,
-                                  bool sync_external, flux::ui::ui_id id) {
+                                  bool sync_external, bool multiline, flux::ui::ui_id id) {
     return edit_core(label, text, width, height, password, enabled, state,
-                     sync_external, id);
+                     sync_external, multiline, id);
 }
 
 text_input_result input_text(const char* label, const char* value, float width, float height,
-                           bool password, bool enabled, flux::ui::ui_id id) {
+                           bool password, bool enabled, bool multiline, flux::ui::ui_id id) {
     const flux::ui::ui_id resolved_id = id != 0 ? id : widget_ui().make_id(label);
     edit_state& state = widget_runtime().states.get<edit_state>(resolved_id, widget_ui().frame_index());
     std::string text = value != nullptr ? value : "";
     text_input_result result = edit_core(label, text, width, height, password, enabled, state, true,
-                                        resolved_id);
+                                        multiline, resolved_id);
     result.value = text;
     return result;
 }

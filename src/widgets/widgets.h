@@ -32,7 +32,8 @@ struct float_input_result {
 };
 
 text_input_result input_text(const char* label, const char* value, float width, float height,
-                             bool password, bool enabled, flux::ui::ui_id id = 0);
+                             bool password, bool enabled, bool multiline,
+                             flux::ui::ui_id id = 0);
 int_input_result input_int(const char* label, int value, float width, float height,
                            bool enabled, int step, flux::ui::ui_id id = 0);
 float_input_result input_float(const char* label, double value, float width, float height,

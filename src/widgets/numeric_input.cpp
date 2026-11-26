@@ -62,7 +62,7 @@ int_input_result input_int(const char* label, int value, float width, float heig
     }
     std::string text = state.number_text;
     text_input_result edited = text_input_core(label, text, width, height, false, enabled, state, false,
-                                        resolved_id);
+                                        false, resolved_id);
     state.number_text = text;
 
     int current = value;
@@ -121,7 +121,7 @@ float_input_result input_float(const char* label, double value, float width, flo
     }
     std::string text = state.number_text;
     text_input_result edited = text_input_core(label, text, width, height, false, enabled, state, false,
-                                        resolved_id);
+                                        false, resolved_id);
     state.number_text = text;
 
     double current = value;

@@ -29,6 +29,7 @@ struct edit_state {
     int caret = 0;
     int anchor = 0;
     float scroll = 0.0f;
+    float anim_height = 0.0f;
     bool dragging = false;
     bool focused_last = false;
     bool session_edited = false;

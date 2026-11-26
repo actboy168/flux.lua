@@ -237,6 +237,105 @@ test("input.empty_labels_use_explicit_ids", function()
     helpers.finish()
 end)
 
+test("input.multiline_auto_height", function()
+    helpers.begin {
+        width = 320,
+        height = 320,
+        dpi = 1.0,
+    }
+
+    local value = "a"
+    local item_h = 0
+    local function frame()
+        helpers.frame(function()
+            flux.set_cursor_pos(20, 20)
+            _, value = flux.input_text("", value, { id = "multi", w = 200, multiline = true })
+            local _, _, _, h = flux.item_rect()
+            item_h = h
+        end)
+    end
+
+    frame()
+    local single_h = item_h
+    value = "a" .. string.char(10) .. "b"
+    frame()
+    for _ = 1, 30 do
+        frame()
+    end
+    assert(item_h > single_h + 8, "two lines should make the field taller")
+    value = "a"
+    frame()
+    for _ = 1, 30 do
+        frame()
+    end
+    assert(math.abs(item_h - single_h) < 1.0, "height should shrink back")
+
+    value = ""
+    frame()
+    flux.testing.click(60, 34)
+    frame()
+    flux.testing.text("ab")
+    frame()
+    flux.testing.key_press("enter")
+    frame()
+    flux.testing.text("cd")
+    frame()
+    assert(value == "ab" .. string.char(10) .. "cd",
+        "enter should insert a newline, got [" .. tostring(value) .. "]")
+
+    flux.testing.key_press("up")
+    frame()
+    flux.testing.text("Z")
+    frame()
+    assert(value == "abZ" .. string.char(10) .. "cd",
+        "up should move to the first line")
+
+    flux.testing.key_press("home")
+    frame()
+    flux.testing.key_press("end")
+    frame()
+    flux.testing.text("Y")
+    frame()
+    assert(value == "abZY" .. string.char(10) .. "cd",
+        "home/end should stay on the current line")
+
+    helpers.finish()
+end)
+
+test("input.multiline_height_anim", function()
+    helpers.begin {
+        width = 320,
+        height = 320,
+        dpi = 1.0,
+    }
+
+    local value = "a"
+    local item_h = 0
+    local function frame()
+        helpers.frame(function()
+            flux.set_cursor_pos(20, 20)
+            local _, v = flux.input_text("", value, { id = "anim", w = 200, multiline = true })
+            value = v
+            local _, _, _, h = flux.item_rect()
+            item_h = h
+        end)
+    end
+
+    frame()
+    local one = item_h
+    value = "a" .. string.char(10) .. "b"
+    frame()
+    local first = item_h
+    for _ = 1, 30 do
+        frame()
+    end
+    local settled = item_h
+    assert(settled > one + 8, "two lines should settle taller")
+    assert(first < settled - 1.0, "height should animate instead of jumping")
+
+    helpers.finish()
+end)
+
 test("input.tab_skips_mouse_only", function()
     helpers.begin {
         width = 400,
