@@ -107,6 +107,10 @@ bool begin_popup(const char* label, float x, float y, float width, float height,
     frame.saved_cursor_x = context.cursor_x();
     frame.saved_cursor_y = context.cursor_y();
     frame.saved_line_start_x = context.line_start_x();
+    frame.has_saved_row_max_height = context.row_layout_active();
+    if (frame.has_saved_row_max_height) {
+        frame.saved_row_max_height = context.row_max_height();
+    }
     frame.saved_alpha = draw.alpha;
     frame.saved_clips = context.save_clips();
     context.clear_clips();
@@ -141,6 +145,9 @@ bool end_popup() {
     context.set_popup_active(!wr().popup_scopes.empty());
     context.set_cursor_pos(frame.saved_cursor_x, frame.saved_cursor_y);
     context.set_line_start_x(frame.saved_line_start_x);
+    if (frame.has_saved_row_max_height) {
+        context.set_row_max_height(frame.saved_row_max_height);
+    }
     draw.alpha = frame.saved_alpha;
     draw.use_layer(frame.previous_layer);
     return true;

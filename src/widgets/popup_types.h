@@ -26,6 +26,8 @@ struct popup_scope {
     float saved_cursor_x = 0.0f;
     float saved_cursor_y = 0.0f;
     float saved_line_start_x = 0.0f;
+    float saved_row_max_height = 0.0f;
+    bool has_saved_row_max_height = false;
     float saved_alpha = 1.0f;
     std::vector<flux::ui::clip_rect> saved_clips;
 };

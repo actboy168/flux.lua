@@ -116,6 +116,20 @@ float ui_context::form_row_height() const {
         ? layout_frames_.back().form_row_height : 0.0f;
 }
 
+bool ui_context::row_layout_active() const {
+    return !layout_frames_.empty() && layout_frames_.back().row;
+}
+
+float ui_context::row_max_height() const {
+    return row_layout_active() ? layout_frames_.back().max_height : 0.0f;
+}
+
+void ui_context::set_row_max_height(float value) {
+    if (row_layout_active()) {
+        layout_frames_.back().max_height = value;
+    }
+}
+
 void ui_context::begin_column() {
     layout_frame frame;
     frame.row = false;

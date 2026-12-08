@@ -117,6 +117,9 @@ public:
     float form_control_x() const;
     float form_row_y() const;
     float form_row_height() const;
+    bool row_layout_active() const;
+    float row_max_height() const;
+    void set_row_max_height(float value);
 
     struct widget_input_options {
         bool interactive = true;
