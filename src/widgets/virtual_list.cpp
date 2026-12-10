@@ -235,32 +235,33 @@ list_item_result list_item_ex(int index, const list_item_options& options) {
     result.active = active;
 
     bool changed = false;
+    const flux::ui::input_state& input = ui.input;
+    const bool over_popup = ui.point_in_open_popup(input.mouse_x, input.mouse_y);
     if (!ui.modal()) {
         if (clicked) {
             changed = state.selection.apply_pointer(
                 index, ui.input.ctrl, ui.input.shift) || changed;
         }
 
-        if (result.visible) {
-            const flux::ui::input_state& input = ui.input;
-            const bool inside_row = ui.is_rect_visible(
-                input.mouse_x, input.mouse_y, 1.0f, 1.0f)
-                && input.mouse_x >= frame.x
-                && input.mouse_x < frame.x + frame.row_width
-                && input.mouse_y >= row_top
-                && input.mouse_y < row_top + frame.row_height;
-            if (input.mouse_pressed[1] && inside_row) {
-                result.right_clicked = true;
-                changed = state.selection.apply_right_click(index) || changed;
-                state.focus_row_id = row_id;
-                ui.set_keyboard_focus_id(row_id);
-                ui.set_focus_visible(false);
-            }
-        }
-
         if (focused || clicked) {
             state.selection.focused = index;
             state.focus_row_id = row_id;
+        }
+    }
+
+    if (result.visible && !over_popup) {
+        const bool inside_row = ui.is_rect_visible(
+            input.mouse_x, input.mouse_y, 1.0f, 1.0f)
+            && input.mouse_x >= frame.x
+            && input.mouse_x < frame.x + frame.row_width
+            && input.mouse_y >= row_top
+            && input.mouse_y < row_top + frame.row_height;
+        if (input.mouse_pressed[1] && inside_row) {
+            result.right_clicked = true;
+            changed = state.selection.apply_right_click(index) || changed;
+            state.focus_row_id = row_id;
+            ui.set_keyboard_focus_id(row_id);
+            ui.set_focus_visible(false);
         }
     }
 

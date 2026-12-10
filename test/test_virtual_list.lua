@@ -363,3 +363,39 @@ test("virtual_list.stable_id", function()
 
     helpers.finish()
 end)
+
+test("virtual_list.right_click_with_modal_popup", function()
+    helpers.begin { width = 400, height = 300, dpi = 1.0 }
+
+    local right_index
+    local function frame()
+        helpers.frame(function()
+            flux.set_cursor_pos(20, 20)
+            local _, first, last = flux.begin_list(LABEL, 20, 24, 160, 200,
+                { mode = "single" })
+            for index = first, last do
+                local _, _, right = flux.list_item(index)
+                if right then
+                    right_index = index
+                end
+            end
+            flux.end_list()
+            flux.popup_open("菜单", { id = "popup", modal = true })
+            if flux.begin_popup("菜单", 20, 100, 160, 60, { id = "popup" }) then
+                flux.end_popup()
+            end
+        end)
+    end
+
+    frame()
+    flux.testing.click(50, 20 + 24 + 12, "right")
+    frame()
+    assert(right_index == 2, "right click outside a popup should reach the list")
+
+    right_index = nil
+    flux.testing.click(50, 20 + 96 + 12, "right")
+    frame()
+    assert(right_index == nil, "right click inside a popup should not reach the list")
+
+    helpers.finish()
+end)

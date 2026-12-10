@@ -174,6 +174,7 @@ public:
     void close_popup(ui_id id = 0);
     bool popup_is_open(ui_id id) const;
     bool has_modal_popup() const;
+    bool point_in_open_popup(float x, float y) const;
     void set_popup_modal(ui_id id, bool modal);
     void update_popup_rect(ui_id id, float x, float y, float width, float height);
     bool modal() const {

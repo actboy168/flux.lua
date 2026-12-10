@@ -184,6 +184,16 @@ bool ui_context::has_modal_popup() const {
     return false;
 }
 
+bool ui_context::point_in_open_popup(float x, float y) const {
+    for (const open_popup_state& popup : open_popups_) {
+        if (popup.has_rect && x >= popup.x && x < popup.x + popup.w
+            && y >= popup.y && y < popup.y + popup.h) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void ui_context::set_popup_modal(ui_id id, bool modal) {
     for (size_t index = open_popups_.size(); index-- > 0;) {
         if (open_popups_[index].id == id) {
