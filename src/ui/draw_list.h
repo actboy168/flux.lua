@@ -24,6 +24,7 @@ enum class draw_kind : uint8_t {
     text,
     push_clip,
     pop_clip,
+    path,
 };
 
 struct draw_cmd {
@@ -64,6 +65,13 @@ struct draw_cmd {
             int32_t valign;
             int32_t weight;
         } text;
+        struct {
+            uint32_t offset;
+            uint32_t length;
+            float w;
+            float h;
+            float viewbox;
+        } path;
     } payload{};
 
     bool wrap() const { return (flags & 1u) != 0; }
@@ -76,6 +84,8 @@ struct draw_cmd {
             return payload.rect.w;
         case draw_kind::rect_gradient:
             return payload.gradient.w;
+        case draw_kind::path:
+            return payload.path.w;
         case draw_kind::push_clip:
             return payload.clip.w;
         case draw_kind::text:
@@ -92,6 +102,8 @@ struct draw_cmd {
             return payload.rect.h;
         case draw_kind::rect_gradient:
             return payload.gradient.h;
+        case draw_kind::path:
+            return payload.path.h;
         case draw_kind::push_clip:
             return payload.clip.h;
         case draw_kind::text:
@@ -169,6 +181,22 @@ struct draw_cmd {
         }
         const size_t offset = payload.text.offset;
         const size_t length = payload.text.length;
+        if (offset > arena.size() || length > arena.size() - offset) {
+            return {};
+        }
+        return arena.substr(offset, length);
+    }
+
+    float path_viewbox() const {
+        return kind == draw_kind::path ? payload.path.viewbox : 0.0f;
+    }
+
+    std::string_view path_of(std::string_view arena) const {
+        if (kind != draw_kind::path) {
+            return {};
+        }
+        const size_t offset = payload.path.offset;
+        const size_t length = payload.path.length;
         if (offset > arena.size() || length > arena.size() - offset) {
             return {};
         }
@@ -406,6 +434,23 @@ struct draw_list {
         if (clip_depths[active_layer_] > 0) {
             clip_depths[active_layer_] -= 1;
         }
+    }
+
+    void path(float x, float y, float w, float h, std::string_view data, uint32_t color,
+              float viewbox) {
+        draw_cmd cmd = make_cmd(draw_kind::path);
+        cmd.x = x;
+        cmd.y = y;
+        cmd.color = color;
+        const uint32_t offset = append_text(data);
+        cmd.payload.path = {
+            offset,
+            static_cast<uint32_t>(data.size()),
+            w,
+            h,
+            viewbox > 0.0f ? viewbox : 16.0f,
+        };
+        push(std::move(cmd));
     }
 
 private:

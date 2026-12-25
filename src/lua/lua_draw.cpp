@@ -177,6 +177,25 @@ int l_pop_offset(lua_State* L) {
     return 0;
 }
 
+int l_path(lua_State* L) {
+    float x = static_cast<float>(luaL_checknumber(L, 1));
+    float y = static_cast<float>(luaL_checknumber(L, 2));
+    float w = static_cast<float>(luaL_checknumber(L, 3));
+    float h = static_cast<float>(luaL_checknumber(L, 4));
+    const std::string_view data = lua_check_string_view(L, 5);
+    uint32_t color = static_cast<uint32_t>(luaL_checkinteger(L, 6));
+    float viewbox = 16.0f;
+    if (lua_istable(L, 7)) {
+        lua_getfield(L, 7, "viewbox");
+        if (lua_isnumber(L, -1)) {
+            viewbox = static_cast<float>(lua_tonumber(L, -1));
+        }
+        lua_pop(L, 1);
+    }
+    flux::app::current().draw.path(x, y, w, h, data, color, viewbox);
+    return 0;
+}
+
 int l_text(lua_State* L) {
     float x = static_cast<float>(luaL_checknumber(L, 1));
     float y = static_cast<float>(luaL_checknumber(L, 2));
@@ -235,6 +254,7 @@ void push_draw_funcs(lua_State* L) {
         { "pop_alpha", l_pop_alpha },
         { "push_offset", l_push_offset },
         { "pop_offset", l_pop_offset },
+        { "path", l_path },
         { "text", l_text },
         { "measure_text", l_measure_text },
         { nullptr, nullptr },

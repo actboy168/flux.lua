@@ -6,6 +6,7 @@
 #include <algorithm>
 
 #include "gfx/color.h"
+#include "gfx/svg_path.h"
 #include "gfx/text_engine.h"
 
 namespace flux::gfx {
@@ -120,6 +121,29 @@ void replay_commands(ID2D1RenderTarget* target, ID2D1SolidColorBrush* brush,
                 cmd.font_size() * scale,
                 cmd.color,
                 options);
+            break;
+        }
+        case flux::ui::draw_kind::path: {
+            const std::string_view data = cmd.path_of(text_arena);
+            const float viewbox = cmd.path_viewbox();
+            if (data.empty() || viewbox <= 0.0f) {
+                break;
+            }
+            Microsoft::WRL::ComPtr<ID2D1Factory> factory;
+            target->GetFactory(factory.GetAddressOf());
+            if (!factory) {
+                break;
+            }
+            Microsoft::WRL::ComPtr<ID2D1PathGeometry> geometry = svg_path_geometry(data, factory.Get());
+            if (!geometry) {
+                break;
+            }
+            brush->SetColor(color_from_u32(cmd.color));
+            target->SetTransform(
+                D2D1::Matrix3x2F::Scale(w / viewbox, h / viewbox)
+                * D2D1::Matrix3x2F::Translation(x, y));
+            target->FillGeometry(geometry.Get(), brush);
+            target->SetTransform(D2D1::Matrix3x2F::Identity());
             break;
         }
         case flux::ui::draw_kind::push_clip:

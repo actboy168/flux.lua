@@ -249,6 +249,7 @@ const char* draw_kind_name(flux::ui::draw_kind kind) {
     case flux::ui::draw_kind::rect: return "rect";
     case flux::ui::draw_kind::rect_gradient: return "rect_gradient";
     case flux::ui::draw_kind::text: return "text";
+    case flux::ui::draw_kind::path: return "path";
     case flux::ui::draw_kind::push_clip: return "push_clip";
     case flux::ui::draw_kind::pop_clip: return "pop_clip";
     }
@@ -307,6 +308,8 @@ void push_draw_commands(lua_State* L, const flux::ui::draw_list& list,
         set_field_integer(L, "color2", static_cast<lua_Integer>(cmd.color2()));
         set_field_integer(L, "gradient_type", cmd.gradient_kind());
         set_field_string(L, "text", list.text_of(cmd));
+        set_field_string(L, "path", cmd.path_of(list.text_arena()));
+        set_field_number(L, "viewbox", cmd.path_viewbox());
         set_field_number(L, "text_width", cmd.text_width());
         set_field_number(L, "text_height", cmd.text_height());
         set_field_number(L, "line_height", cmd.line_height());

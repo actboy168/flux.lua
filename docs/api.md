@@ -11,6 +11,7 @@ flux.rect(x, y, w, h, color [, radius [, thickness]])
 flux.rect_gradient(x, y, w, h, from, to [, radius [, horizontal]])
 flux.rect_radial(x, y, w, h, inner, outer [, radius])
 flux.shadow(x, y, w, h [, radius [, color [, spread [, offset_y]]]])
+flux.path(x, y, w, h, d, color [, options])
 flux.push_alpha(alpha) / flux.pop_alpha()
 flux.push_offset(x, y) / flux.pop_offset()
 flux.push_clip(x, y, w, h) / flux.pop_clip()
@@ -19,6 +20,8 @@ flux.measure_text(text [, size [, options]]) -> width, height, lines, overflow
 ```
 
 `push_alpha` / `push_offset` 是可嵌套的绘制作用域，只影响 draw list，不改变布局、命中矩形或点击区域；适合页面转场、列表项淡入和局部偏移。`shadow` 用分层圆角矩形模拟软阴影；`rect_gradient` / `rect_radial` 使用 Direct2D 渐变 brush。
+
+`path` 用 Direct2D 几何填充 SVG path 数据（`M/L/H/V/C/S/Q/T/A/Z` 及其小写相对形式），按 `options.viewbox`（默认 16）缩放到 `w × h`；Bootstrap Icons 这类 16×16 的单路径图标可直接用 `d` 字符串绘制。
 
 `text` options：
 
